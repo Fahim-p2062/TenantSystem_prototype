@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tenant System Wireframe</title>
+    
+    <!-- 1. Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Load React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- 3. Load Babel to convert JSX to JS in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Additional Wireframe Styling */
+        body { font-family: 'Courier New', Courier, monospace; } /* Monospace for wireframe feel */
+        .wireframe-shadow { box-shadow: 6px 6px 0px 0px rgba(0,0,0,1); }
+        .wireframe-shadow-sm { box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+    <!-- The Container where React will render -->
+    <div id="root"></div>
+
+    <!-- The React Code -->
+    <script type="text/babel">
+        const { useState } = React;
+
+        // --- ICON COMPONENTS (Inline SVGs to avoid dependency issues) ---
+        const Icon = ({ path }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block">{path}</svg>
+        );
+        const Icons = {
+            MapPin: () => <Icon path={<><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></>} />,
+            User: () => <Icon path={<><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>} />,
+            Home: () => <Icon path={<><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>} />,
+            Layout: () => <Icon path={<rect width="18" height="18" x="3" y="3" rx="2" ry="2" />} />,
+            LogOut: () => <Icon path={<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></>} />,
+            AlertCircle: () => <Icon path={<><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></>} />,
+            Table: () => <Icon path={<><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="3" x2="21" y1="15" y2="15"/><line x1="12" x2="12" y1="3" y2="21"/></>} />,
+            X: () => <Icon path={<><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>} />,
+            CheckSquare: () => <Icon path={<><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></>} />,
+        };
+
+        // --- MOCK DATA ---
+        const FLATS = [
+            { id: 1, name: 'Flat A (Downtown)', location: '123 Main St', spaces: 4, total: 10 },
+            { id: 2, name: 'Flat B (University)', location: '45 Campus Rd', spaces: 0, total: 8 },
+            { id: 3, name: 'Flat C (Metro)', location: '89 Station Ave', spaces: 2, total: 6 },
+        ];
+
+        const BEDSPACES = [
+            { id: 'A-101', rent: 400, status: 'occupied' },
+            { id: 'A-102', rent: 400, status: 'available' },
+            { id: 'A-103', rent: 450, status: 'available' },
+            { id: 'A-104', rent: 450, status: 'occupied' },
+        ];
+
+        const ADMIN_DATA = [
+            { tenant: 'John Doe', flat: 'Flat A', bed: 'A-101', period: 'Jan - Jun', status: 'Active' },
+            { tenant: 'Jane Smith', flat: 'Flat B', bed: 'B-202', period: 'Feb - Dec', status: 'Active' },
+            { tenant: 'Mike Ross', flat: 'Flat A', bed: 'A-104', period: 'Mar - Aug', status: 'Notice Given' },
+        ];
+
+        // --- COMPONENTS ---
+
+        const SectionTitle = ({ children }) => (
+            <h2 className="text-xl font-bold border-b-2 border-black pb-2 mb-4 uppercase tracking-wider">
+                {children}
+            </h2>
+        );
+
+        const WireframeButton = ({ children, onClick, disabled, secondary }) => (
+            <button
+                onClick={onClick}
+                disabled={disabled}
+                className={`
+                    px-4 py-2 font-bold border-2 border-black transition-all
+                    ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed border-gray-400' : 'hover:bg-gray-200 active:translate-y-1'}
+                    ${secondary ? 'bg-white text-black' : 'bg-black text-white'}
+                `}
+            >
+                {children}
+            </button>
+        );
+
+        const PlaceholderBox = ({ label, height = "h-32" }) => (
+            <div className={`w-full ${height} bg-gray-100 border-2 border-dashed border-gray-400 flex items-center justify-center relative`}>
+                <span className="text-gray-500 text-sm">{label || 'IMAGE / MAP PLACEHOLDER'}</span>
+                <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
+                    <Icons.X />
+                </div>
+            </div>
+        );
+
+        // --- SCREENS ---
+
+        const HomePage = ({ navigate }) => (
+            <div className="space-y-8">
+                <div className="text-center space-y-4 border-2 border-black p-8 bg-gray-50">
+                    <h1 className="text-4xl font-black uppercase">Bedspace Mgmt System</h1>
+                    <p className="text-gray-600 max-w-xl mx-auto">
+                        Efficiently manage shared flat rentals. Find your next bedspace or manage your tenants.
+                    </p>
+                </div>
+
+                <SectionTitle>Available Flats</SectionTitle>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {FLATS.map((flat) => (
+                        <div key={flat.id} className="border-2 border-black p-4 bg-white flex flex-col gap-3 wireframe-shadow-sm">
+                            <PlaceholderBox label="FLAT THUMBNAIL" height="h-24" />
+                            <div className="flex-1">
+                                <h3 className="font-bold text-lg">{flat.name}</h3>
+                                <div className="flex items-center gap-2 text-sm mt-1">
+                                    <Icons.MapPin /> {flat.location}
+                                </div>
+                                <div className="mt-4 p-2 bg-gray-100 border border-black text-sm text-center">
+                                    {flat.spaces} / {flat.total} Bedspaces Available
+                                </div>
+                            </div>
+                            <WireframeButton onClick={() => navigate('details')}>
+                                VIEW DETAILS
+                            </WireframeButton>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        const FlatDetailsPage = ({ navigate }) => (
+            <div className="space-y-6">
+                <div className="flex items-center gap-2 text-sm text-gray-500 mb-4 cursor-pointer hover:underline" onClick={() => navigate('home')}>
+                    &larr; Back to Flats
+                </div>
+
+                <div className="border-2 border-black p-6 bg-white">
+                    <div className="flex flex-col md:flex-row gap-6">
+                        <div className="w-full md:w-1/3">
+                            <PlaceholderBox label="FLAT GALLERY" height="h-48" />
+                        </div>
+                        <div className="w-full md:w-2/3 space-y-4">
+                            <h1 className="text-3xl font-black">Flat A (Downtown)</h1>
+                            <p className="flex items-center gap-2"><Icons.MapPin /> 123 Main St, City Center</p>
+                            
+                            <div className="border border-black p-4">
+                                <h4 className="font-bold border-b border-black mb-2">Amenities</h4>
+                                <ul className="list-disc list-inside text-sm grid grid-cols-2 gap-2">
+                                    <li>High-speed WiFi</li>
+                                    <li>Air Conditioning</li>
+                                    <li>Shared Kitchen</li>
+                                    <li>Weekly Cleaning</li>
+                                    <li>Washing Machine</li>
+                                    <li>24/7 Security</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <SectionTitle>Bedspace Availability</SectionTitle>
+                <div className="border-2 border-black">
+                    <table className="w-full text-sm text-left">
+                        <thead className="bg-black text-white">
+                            <tr>
+                                <th className="p-3">ID</th>
+                                <th className="p-3">Rent (Monthly)</th>
+                                <th className="p-3">Status</th>
+                                <th className="p-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-black">
+                            {BEDSPACES.map((bed) => (
+                                <tr key={bed.id} className={bed.status === 'occupied' ? 'bg-gray-100 text-gray-500' : 'bg-white'}>
+                                    <td className="p-3 font-bold">{bed.id}</td>
+                                    <td className="p-3">${bed.rent}/mo</td>
+                                    <td className="p-3 uppercase">{bed.status}</td>
+                                    <td className="p-3 text-right">
+                                        <WireframeButton 
+                                            disabled={bed.status === 'occupied'}
+                                            onClick={() => navigate('booking')}
+                                        >
+                                            {bed.status === 'occupied' ? 'OCCUPIED' : 'BOOK NOW'}
+                                        </WireframeButton>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+
+        const BookingPage = ({ navigate }) => (
+            <div className="max-w-2xl mx-auto border-2 border-black p-8 bg-white wireframe-shadow">
+                <SectionTitle>Confirm Booking</SectionTitle>
+                
+                <div className="mb-6 p-4 bg-gray-100 border border-black flex justify-between items-center">
+                    <div>
+                        <p className="font-bold text-lg">Flat A (Downtown)</p>
+                        <p className="text-sm">Bedspace: A-102</p>
+                    </div>
+                    <div className="text-right">
+                        <p className="font-bold text-xl">$400</p>
+                        <p className="text-xs">PER MONTH</p>
+                    </div>
+                </div>
+
+                <form className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                            <label className="font-bold text-sm block">Start Month</label>
+                            <select className="w-full border-2 border-black p-2 bg-white">
+                                <option>January 2024</option>
+                                <option>February 2024</option>
+                            </select>
+                        </div>
+                        <div className="space-y-1">
+                            <label className="font-bold text-sm block">End Month</label>
+                            <select className="w-full border-2 border-black p-2 bg-white">
+                                <option>June 2024</option>
+                                <option>July 2024</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div className="p-2 flex items-start gap-2 text-sm border border-gray-400 bg-gray-50">
+                        <span className="mt-1"><Icons.AlertCircle /></span>
+                        <p>Note: Bookings are strictly monthly. Rent is calculated from the 1st to the last day of the month.</p>
+                    </div>
+
+                    <div className="space-y-4 pt-4 border-t-2 border-black border-dashed">
+                        <h3 className="font-bold">Tenant Details</h3>
+                        <input type="text" placeholder="Full Name" className="w-full border-2 border-black p-2" />
+                        <div className="grid grid-cols-2 gap-4">
+                            <input type="tel" placeholder="Phone Number" className="w-full border-2 border-black p-2" />
+                            <input type="email" placeholder="Email Address" className="w-full border-2 border-black p-2" />
+                        </div>
+                    </div>
+
+                    <div className="pt-6">
+                        <div className="flex justify-between font-bold text-xl mb-6">
+                            <span>Total Estimate (6 Months):</span>
+                            <span>$2,400</span>
+                        </div>
+                        <div className="flex gap-4">
+                            <button 
+                                type="button"
+                                onClick={() => navigate('details')}
+                                className="flex-1 py-3 font-bold border-2 border-black hover:bg-gray-100"
+                            >
+                                CANCEL
+                            </button>
+                            <button 
+                                type="button"
+                                onClick={() => alert("Simulated Booking Confirmation")}
+                                className="flex-1 py-3 font-bold border-2 border-black bg-black text-white hover:bg-gray-800 shadow-[4px_4px_0px_0px_rgba(100,100,100,1)]"
+                            >
+                                CONFIRM BOOKING
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        );
+
+        const TenantDashboard = () => (
+            <div className="space-y-8">
+                <div className="flex justify-between items-end border-b-2 border-black pb-4">
+                    <div>
+                        <h1 className="text-3xl font-black">Welcome, John</h1>
+                        <p className="text-gray-600">Tenant ID: #T-9928</p>
+                    </div>
+                    <div className="text-right text-sm">
+                        Next Payment Due: <span className="font-bold">Jan 5th</span>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    {/* Current Booking Card */}
+                    <div className="border-2 border-black p-6 bg-white wireframe-shadow">
+                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+                            <Icons.Home /> Current Accommodation
+                        </h3>
+                        <div className="space-y-2 text-sm">
+                            <div className="flex justify-between border-b border-gray-300 pb-1">
+                                <span className="text-gray-500">Property</span>
+                                <span className="font-bold">Flat A (Downtown)</span>
+                            </div>
+                            <div className="flex justify-between border-b border-gray-300 pb-1">
+                                <span className="text-gray-500">Bedspace</span>
+                                <span className="font-bold">A-101</span>
+                            </div>
+                            <div className="flex justify-between border-b border-gray-300 pb-1">
+                                <span className="text-gray-500">Contract End</span>
+                                <span className="font-bold">June 30, 2024</span>
+                            </div>
+                            <div className="flex justify-between pt-2">
+                                <span className="text-gray-500">Monthly Rent</span>
+                                <span className="font-bold">$400.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Departure Notice Section */}
+                    <div className="border-2 border-black p-6 bg-gray-50 flex flex-col justify-between">
+                        <div>
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+                                <Icons.LogOut /> Move Out / Departure
+                            </h3>
+                            <p className="text-sm mb-4">
+                                Planning to leave? Please submit your notice below.
+                            </p>
+                            <div className="bg-white border border-black p-3 mb-4 flex items-start gap-3">
+                                <span className="mt-1 flex-shrink-0"><Icons.AlertCircle /></span>
+                                <p className="text-xs leading-tight">
+                                    <strong>POLICY:</strong> Notice must be submitted by the <span className="underline">15th of the previous month</span> to avoid penalties.
+                                </p>
+                            </div>
+                        </div>
+                        <WireframeButton onClick={() => alert("Open Notice Modal")}>
+                            SUBMIT DEPARTURE NOTICE
+                        </WireframeButton>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const AdminDashboard = () => (
+            <div className="space-y-8">
+                <div className="flex justify-between items-center mb-6">
+                    <h1 className="text-3xl font-black">Admin Dashboard</h1>
+                    <WireframeButton secondary>Download Report</WireframeButton>
+                </div>
+
+                {/* Summary Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {[
+                        { label: 'Total Bedspaces', val: 120, icon: <Icons.Layout /> },
+                        { label: 'Occupied', val: 98, icon: <Icons.User /> },
+                        { label: 'Available', val: 22, icon: <Icons.CheckSquare /> }
+                    ].map((stat, idx) => (
+                        <div key={idx} className="border-2 border-black p-4 flex items-center justify-between bg-white">
+                            <div>
+                                <p className="text-sm text-gray-500 uppercase">{stat.label}</p>
+                                <p className="text-4xl font-black">{stat.val}</p>
+                            </div>
+                            <div className="text-gray-300 transform scale-150">{stat.icon}</div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Data Table */}
+                <div className="border-2 border-black bg-white">
+                    <div className="p-4 border-b-2 border-black bg-gray-100 flex justify-between items-center">
+                        <h3 className="font-bold flex items-center gap-2"><Icons.Table /> Active Tenancies</h3>
+                        <input placeholder="Search tenant..." className="border border-black px-2 py-1 text-sm" />
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                            <thead className="bg-black text-white">
+                                <tr>
+                                    <th className="p-3">Tenant Name</th>
+                                    <th className="p-3">Flat</th>
+                                    <th className="p-3">Bedspace</th>
+                                    <th className="p-3">Period</th>
+                                    <th className="p-3">Status</th>
+                                    <th className="p-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-black">
+                                {ADMIN_DATA.map((row, idx) => (
+                                    <tr key={idx} className="hover:bg-gray-50">
+                                        <td className="p-3 font-bold">{row.tenant}</td>
+                                        <td className="p-3">{row.flat}</td>
+                                        <td className="p-3">{row.bed}</td>
+                                        <td className="p-3 text-gray-600">{row.period}</td>
+                                        <td className="p-3">
+                                            <span className={`border px-2 py-0.5 text-xs font-bold ${
+                                                row.status === 'Active' ? 'border-black bg-white' : 'border-black bg-gray-200'
+                                            }`}>
+                                                {row.status.toUpperCase()}
+                                            </span>
+                                        </td>
+                                        <td className="p-3 text-right">
+                                            <button className="text-xs underline mr-2">Edit</button>
+                                            <button className="text-xs underline">End</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            const [currentView, setCurrentView] = useState('home');
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+            const navigate = (view) => {
+                setCurrentView(view);
+                window.scrollTo(0, 0);
+                setIsMenuOpen(false);
+            };
+
+            return (
+                <div className="min-h-screen">
+                    {/* WIREFRAME NAVIGATION BAR */}
+                    <header className="bg-white border-b-2 border-black sticky top-0 z-50">
+                        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+                            <div 
+                                className="font-black text-xl tracking-tighter border-2 border-black p-1 cursor-pointer"
+                                onClick={() => navigate('home')}
+                            >
+                                TMS_v1.0
+                            </div>
+                            
+                            {/* Desktop Nav */}
+                            <nav className="hidden md:flex gap-6 font-bold text-sm">
+                                <button onClick={() => navigate('home')} className={`hover:underline ${['home','details','booking'].includes(currentView) ? 'underline decoration-2' : ''}`}>PUBLIC VIEW</button>
+                                <span className="text-gray-300">|</span>
+                                <button onClick={() => navigate('tenant')} className={`hover:underline ${currentView === 'tenant' ? 'underline decoration-2' : ''}`}>TENANT DASHBOARD</button>
+                                <span className="text-gray-300">|</span>
+                                <button onClick={() => navigate('admin')} className={`hover:underline ${currentView === 'admin' ? 'underline decoration-2' : ''}`}>ADMIN DASHBOARD</button>
+                            </nav>
+
+                            {/* Mobile Menu Toggle */}
+                            <button className="md:hidden font-bold border-2 border-black px-2" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                                MENU
+                            </button>
+                        </div>
+
+                        {/* Mobile Nav Dropdown */}
+                        {isMenuOpen && (
+                            <div className="md:hidden border-t-2 border-black bg-gray-50 p-4 flex flex-col gap-4 text-sm font-bold">
+                                <button onClick={() => navigate('home')}>Public / Home</button>
+                                <button onClick={() => navigate('tenant')}>Tenant View</button>
+                                <button onClick={() => navigate('admin')}>Admin View</button>
+                            </div>
+                        )}
+                    </header>
+
+                    {/* MAIN CONTENT AREA */}
+                    <main className="max-w-5xl mx-auto px-4 py-8">
+                        <div className="mb-4 text-xs text-gray-400 text-right uppercase">
+                            Current View: {currentView.replace('_', ' ')}
+                        </div>
+
+                        {currentView === 'home' && <HomePage navigate={navigate} />}
+                        {currentView === 'details' && <FlatDetailsPage navigate={navigate} />}
+                        {currentView === 'booking' && <BookingPage navigate={navigate} />}
+                        {currentView === 'tenant' && <TenantDashboard />}
+                        {currentView === 'admin' && <AdminDashboard />}
+                    </main>
+
+                    {/* FOOTER */}
+                    <footer className="border-t-2 border-black mt-12 py-8 bg-white text-center">
+                        <p className="text-xs text-gray-500">
+                            LOW-FIDELITY WIREFRAME PROTOTYPE<br/>
+                            BEDSPACE MANAGEMENT SYSTEM
+                        </p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
